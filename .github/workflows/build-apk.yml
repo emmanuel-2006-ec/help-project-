@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -19,7 +20,6 @@ jobs:
           if [ -d "src/main/com" ] && [ ! -d "src/main/java" ]; then
             mkdir -p src/main/java
             mv src/main/com src/main/java/com
-            echo "Moved src/main/com to src/main/java/com"
           fi
           find src -maxdepth 5 -type f
 
@@ -32,11 +32,19 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: false
+          packages: ''
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
 
       - name: Install Android NDK and tools
         run: |
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
-          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;26.1.10909125"
 
       - name: Configure Android environment
         run: |
@@ -49,10 +57,11 @@ jobs:
         run: mvn -B -Pandroid gluonfx:build gluonfx:package
 
       - name: Find APK file
-        run: find target -name "*.apk" -type f || true
+        run: find target -name "*.apk" -type f
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: PoliceOps-APK
           path: target/**/*.apk
+          if-no-files-found: error
