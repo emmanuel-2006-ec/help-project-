@@ -9,7 +9,7 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
@@ -40,11 +40,28 @@ jobs:
         run: yes | sdkmanager --licenses
 
       - name: Install Android NDK and tools
+        shell: bash
         run: |
-          sdkmanager "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
-            "ndk;26.1.10909125"
+          for attempt in 1 2 3; do
+            echo "Installation attempt $attempt"
+
+            if sdkmanager --install \
+              "platform-tools" \
+              "platforms;android-34" \
+              "build-tools;34.0.0" \
+              "ndk;26.1.10909125"; then
+              echo "Android tools installed successfully"
+              exit 0
+            fi
+
+            echo "Installation failed. Clearing temporary cache."
+            rm -rf "$ANDROID_SDK_ROOT/.temp"
+            rm -rf "$HOME/.android/cache"
+            sleep 10
+          done
+
+          echo "Android installation failed after 3 attempts."
+          exit 1
 
       - name: Configure Android environment
         run: |
@@ -53,11 +70,18 @@ jobs:
           echo "ANDROID_NDK=$ANDROID_SDK_ROOT/ndk/26.1.10909125" >> $GITHUB_ENV
           echo "GRAALVM_HOME=$JAVA_HOME" >> $GITHUB_ENV
 
+      - name: Verify Android installation
+        run: |
+          java -version
+          sdkmanager --list_installed
+          test -d "$ANDROID_NDK_HOME"
+
       - name: Build native image + APK
         run: mvn -B -Pandroid gluonfx:build gluonfx:package
 
       - name: Find APK file
-        run: find target -name "*.apk" -type f
+        run: |
+          find target -type f -name "*.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -65,3 +89,4 @@ jobs:
           name: PoliceOps-APK
           path: target/**/*.apk
           if-no-files-found: error
+          retention-days: 7
