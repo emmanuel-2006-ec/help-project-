@@ -605,10 +605,10 @@ public class Views {
                 + "DATA\n  In-memory demo store. SQL schema at "
                 + "database/schema_mysql.sql.\n\n"
                 + "DEVELOPED BY\n"
-                + "  Chikondi Banda — Project Leader & Frontend\n"
-                + "  Jose Phiri — Backend Developer\n"
-                + "  Wanangwa Tembo — Database Developer\n"
-                + "  Emmie Mwale — Documentation & Testing";
+                + "  Chikondi  — Project Leader & Frontend\n"
+                + "  Jose — Backend Developer\n"
+                + "  Wanangwa— Database Developer\n"
+                + "  Emmie— Documentation & Testing";
 
         Label body = new Label(text);
         body.setWrapText(true);
