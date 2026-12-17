@@ -14,6 +14,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Auto-fix Java folder structure
+        run: |
+          if [ -d "src/main/com" ] && [ ! -d "src/main/java" ]; then
+            mkdir -p src/main/java
+            mv src/main/com src/main/java/com
+            echo "Moved src/main/com to src/main/java/com"
+          fi
+          find src -maxdepth 5 -type f
+
       - name: Setup GraalVM 21
         uses: graalvm/setup-graalvm@v1
         with:
@@ -21,27 +30,29 @@ jobs:
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      # FIX: Explicitly install only the packages we need.
-      # The default list includes "tools" which no longer exists.
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools ndk;26.1.10909125'
+
+      - name: Install Android NDK and tools
+        run: |
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
+          yes | sdkmanager --licenses || true
 
       - name: Configure Android environment
         run: |
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/26.1.10909125" >> $GITHUB_ENV
+          echo "ANDROID_NDK=$ANDROID_SDK_ROOT/ndk/26.1.10909125" >> $GITHUB_ENV
           echo "GRAALVM_HOME=$JAVA_HOME" >> $GITHUB_ENV
 
       - name: Build native image + APK
         run: mvn -B -Pandroid gluonfx:build gluonfx:package
 
-      - name: List produced APK(s)
-        run: find target -name "*.apk" -type f
+      - name: Find APK file
+        run: find target -name "*.apk" -type f || true
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: PoliceOps-APK
-          path: target/gluonfx/aarch64-android/gvm/*.apk
+          path: target/**/*.apk
