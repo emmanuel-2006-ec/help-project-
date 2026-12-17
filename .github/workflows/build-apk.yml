@@ -9,84 +9,58 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Auto-fix Java folder structure
+      - name: Fix Java folder structure
         run: |
           if [ -d "src/main/com" ] && [ ! -d "src/main/java" ]; then
             mkdir -p src/main/java
             mv src/main/com src/main/java/com
           fi
-          find src -maxdepth 5 -type f
 
-      - name: Setup GraalVM 21
-        uses: graalvm/setup-graalvm@v1
-        with:
-          java-version: '21'
-          distribution: 'graalvm'
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          find src/main -type f -name "*.java"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: false
-          packages: ''
+      - name: Setup GraalVM built by Gluon
+        uses: gluonhq/setup-graalvm@master
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
-
-      - name: Install Android NDK and tools
-        shell: bash
-        run: |
-          for attempt in 1 2 3; do
-            echo "Installation attempt $attempt"
-
-            if sdkmanager --install \
-              "platform-tools" \
-              "platforms;android-34" \
-              "build-tools;34.0.0" \
-              "ndk;26.1.10909125"; then
-              echo "Android tools installed successfully"
-              exit 0
-            fi
-
-            echo "Installation failed. Clearing temporary cache."
-            rm -rf "$ANDROID_SDK_ROOT/.temp"
-            rm -rf "$HOME/.android/cache"
-            sleep 10
-          done
-
-          echo "Android installation failed after 3 attempts."
-          exit 1
-
-      - name: Configure Android environment
-        run: |
-          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/26.1.10909125" >> $GITHUB_ENV
-          echo "ANDROID_NDK=$ANDROID_SDK_ROOT/ndk/26.1.10909125" >> $GITHUB_ENV
-          echo "GRAALVM_HOME=$JAVA_HOME" >> $GITHUB_ENV
-
-      - name: Verify Android installation
+      - name: Verify Java environment
         run: |
           java -version
-          sdkmanager --list_installed
-          test -d "$ANDROID_NDK_HOME"
+          echo "JAVA_HOME=$JAVA_HOME"
+          echo "GRAALVM_HOME=$GRAALVM_HOME"
 
-      - name: Build native image + APK
-        run: mvn -B -Pandroid gluonfx:build gluonfx:package
-
-      - name: Find APK file
+      - name: Build PoliceOps APK
         run: |
-          find target -type f -name "*.apk"
+          mvn -B -e -Pandroid gluonfx:build gluonfx:package
 
-      - name: Upload APK artifact
+      - name: Find APK
+        if: success()
+        run: |
+          find target/gluonfx/aarch64-android/gvm \
+            -type f \( -name "*.apk" -o -name "*.aab" \)
+
+      - name: Upload PoliceOps APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: PoliceOps-APK
-          path: target/**/*.apk
+          path: target/gluonfx/aarch64-android/gvm/*.apk
           if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Native Compilation Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PoliceOps-Build-Diagnostics
+          path: |
+            target/gluonfx/aarch64-android/gvm/log/**
+            target/gluonfx/log/**
+          if-no-files-found: warn
           retention-days: 7
