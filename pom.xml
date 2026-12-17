@@ -14,7 +14,7 @@
     <maven.compiler.target>17</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <javafx.version>21.0.2</javafx.version>
-    <gluonfx.version>1.0.24</gluonfx.version>
+    <gluonfx.version>1.0.29</gluonfx.version>
   </properties>
 
   <dependencies>
@@ -26,6 +26,7 @@
   </dependencies>
 
   <build>
+           <sourceDirectory>src/main</sourceDirectory>
     <plugins>
       <plugin>
         <groupId>org.openjfx</groupId>
