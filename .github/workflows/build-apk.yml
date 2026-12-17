@@ -21,19 +21,18 @@ jobs:
             mkdir -p src/main/java
             mv src/main/com src/main/java/com
           fi
-
           find src/main -type f -name "*.java"
 
-      - name: Setup GraalVM built by Gluon
+      - name: Setup compatible Gluon GraalVM
         uses: gluonhq/setup-graalvm@master
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verify Java environment
+      - name: Verify environment
         run: |
           java -version
-          echo "JAVA_HOME=$JAVA_HOME"
-          echo "GRAALVM_HOME=$GRAALVM_HOME"
+          native-image --version
+          mvn -version
 
       - name: Build PoliceOps APK
         run: |
@@ -42,19 +41,18 @@ jobs:
       - name: Find APK
         if: success()
         run: |
-          find target/gluonfx/aarch64-android/gvm \
-            -type f \( -name "*.apk" -o -name "*.aab" \)
+          find target -type f -name "*.apk"
 
       - name: Upload PoliceOps APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: PoliceOps-APK
-          path: target/gluonfx/aarch64-android/gvm/*.apk
+          path: target/**/*.apk
           if-no-files-found: error
           retention-days: 7
 
-      - name: Upload Native Compilation Logs
+      - name: Upload Build Diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
